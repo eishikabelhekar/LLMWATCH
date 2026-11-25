@@ -1,0 +1,59 @@
+# Render Blueprint: Postgres + API (with inline worker) + dashboard.
+# Deploy: https://render.com/deploy?repo=<your GitHub repo URL>  (or Dashboard → New → Blueprint)
+# Free-plan friendly: the worker runs inside the API process (RUN_INLINE_WORKER) because free plans
+# have no background workers. Free web services sleep when idle; the first request can take ~1 minute.
+databases:
+  - name: llmwatch-db
+    plan: free
+    databaseName: llmwatch
+    user: llmwatch
+
+services:
+  - type: web
+    name: llmwatch-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: llmwatch-db, property: connectionString }
+      - key: ENVIRONMENT
+        value: production
+      - key: DB_BOOTSTRAP          # apply supabase/migrations on start
+        value: "true"
+      - key: DEMO_MODE             # public demo login with synthetic data; set false for real use
+        value: "true"
+      - key: SEED_DEMO
+        value: "true"
+      - key: RUN_INLINE_WORKER
+        value: "true"
+      - key: WORKER_INTERVAL_SECONDS
+        value: "600"
+      - key: SUPABASE_JWT_SECRET   # replace with your Supabase JWT secret when you enable real sign-in
+        generateValue: true
+      - key: SUPABASE_URL
+        sync: false
+      - key: API_KEY_PEPPER
+        generateValue: true
+      - key: PRICING_ADMIN_EMAILS
+        sync: false
+      - key: CORS_ORIGINS
+        fromService: { type: web, name: llmwatch-web, property: host }
+      - key: INSIGHTS_LLM_PROVIDER
+        value: none
+
+  - type: web
+    name: llmwatch-web
+    runtime: docker
+    plan: free
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    envVars:
+      - key: NEXT_PUBLIC_API_URL   # passed to the Docker build as a build arg
+        fromService: { type: web, name: llmwatch-api, property: host }
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false

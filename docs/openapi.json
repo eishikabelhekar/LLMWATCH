@@ -1,0 +1,6794 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "LLMWatch API",
+  "description": "\n**LLMWatch** ingests LLM request telemetry and serves cost, latency, token, reliability and anomaly analytics.\n\n* **Ingestion** (`/api/v1/telemetry*`): authenticate with a project API key \u2014 `Authorization: Bearer lw_...`.\n  Events are idempotent on `event_id`.\n* **Dashboard API** (everything else): authenticate with a Supabase access token \u2014 `Authorization: Bearer <jwt>`.\n  Optional `X-Workspace-Id` header selects a workspace you belong to.\n* Errors use `{\"error\": {\"code\", \"message\", \"details\", \"request_id\"}}`.\n* Costs are **estimates** from the versioned pricing registry unless `confirmed_cost` is supplied. Missing prices are `null`, never 0.\n",
+  "version": "1.0.0"
+ },
+ "paths": {
+  "/api/v1/telemetry": {
+   "post": {
+    "tags": [
+     "telemetry"
+    ],
+    "summary": "Ingest one telemetry event",
+    "description": "Authenticate with the project API key (`Authorization: Bearer lw_...`). Re-sending the same\n`event_id` is safe: duplicates are counted and ignored.",
+    "operationId": "ingest_one_api_v1_telemetry_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-LLMWatch-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Llmwatch-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TelemetryEvent"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IngestResult"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/telemetry/batch": {
+   "post": {
+    "tags": [
+     "telemetry"
+    ],
+    "summary": "Ingest a batch of telemetry events",
+    "operationId": "ingest_batch_api_v1_telemetry_batch_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-LLMWatch-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Llmwatch-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TelemetryBatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IngestResult"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/filters": {
+   "get": {
+    "tags": [
+     "analytics"
+    ],
+    "summary": "Available filter values for the workspace",
+    "operationId": "filter_options_api_v1_analytics_filters_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/overview": {
+   "get": {
+    "tags": [
+     "analytics"
+    ],
+    "summary": "KPIs, period-over-period changes and chart series",
+    "operationId": "overview_api_v1_analytics_overview_get",
+    "parameters": [
+     {
+      "name": "start",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 start (inclusive). Defaults to end - days.",
+       "title": "Start"
+      },
+      "description": "ISO-8601 start (inclusive). Defaults to end - days."
+     },
+     {
+      "name": "end",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 end (exclusive). Defaults to now.",
+       "title": "End"
+      },
+      "description": "ISO-8601 end (exclusive). Defaults to now."
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 365,
+       "minimum": 1,
+       "default": 7,
+       "title": "Days"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated project UUIDs",
+       "title": "Project Id"
+      },
+      "description": "Comma-separated project UUIDs"
+     },
+     {
+      "name": "provider",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated provider slugs",
+       "title": "Provider"
+      },
+      "description": "Comma-separated provider slugs"
+     },
+     {
+      "name": "model",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated model names",
+       "title": "Model"
+      },
+      "description": "Comma-separated model names"
+     },
+     {
+      "name": "application",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated application names",
+       "title": "Application"
+      },
+      "description": "Comma-separated application names"
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(success|error)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/latency": {
+   "get": {
+    "tags": [
+     "analytics"
+    ],
+    "summary": "Latency percentiles, TTFT, throughput, histograms and slowest requests",
+    "operationId": "latency_api_v1_analytics_latency_get",
+    "parameters": [
+     {
+      "name": "threshold_ms",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Threshold Ms"
+      }
+     },
+     {
+      "name": "start",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 start (inclusive). Defaults to end - days.",
+       "title": "Start"
+      },
+      "description": "ISO-8601 start (inclusive). Defaults to end - days."
+     },
+     {
+      "name": "end",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 end (exclusive). Defaults to now.",
+       "title": "End"
+      },
+      "description": "ISO-8601 end (exclusive). Defaults to now."
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 365,
+       "minimum": 1,
+       "default": 7,
+       "title": "Days"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated project UUIDs",
+       "title": "Project Id"
+      },
+      "description": "Comma-separated project UUIDs"
+     },
+     {
+      "name": "provider",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated provider slugs",
+       "title": "Provider"
+      },
+      "description": "Comma-separated provider slugs"
+     },
+     {
+      "name": "model",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated model names",
+       "title": "Model"
+      },
+      "description": "Comma-separated model names"
+     },
+     {
+      "name": "application",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated application names",
+       "title": "Application"
+      },
+      "description": "Comma-separated application names"
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(success|error)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/cost": {
+   "get": {
+    "tags": [
+     "analytics"
+    ],
+    "summary": "Spend by period / project / model, most expensive requests, budgets and forecast",
+    "operationId": "cost_api_v1_analytics_cost_get",
+    "parameters": [
+     {
+      "name": "start",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 start (inclusive). Defaults to end - days.",
+       "title": "Start"
+      },
+      "description": "ISO-8601 start (inclusive). Defaults to end - days."
+     },
+     {
+      "name": "end",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 end (exclusive). Defaults to now.",
+       "title": "End"
+      },
+      "description": "ISO-8601 end (exclusive). Defaults to now."
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 365,
+       "minimum": 1,
+       "default": 7,
+       "title": "Days"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated project UUIDs",
+       "title": "Project Id"
+      },
+      "description": "Comma-separated project UUIDs"
+     },
+     {
+      "name": "provider",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated provider slugs",
+       "title": "Provider"
+      },
+      "description": "Comma-separated provider slugs"
+     },
+     {
+      "name": "model",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated model names",
+       "title": "Model"
+      },
+      "description": "Comma-separated model names"
+     },
+     {
+      "name": "application",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated application names",
+       "title": "Application"
+      },
+      "description": "Comma-separated application names"
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(success|error)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/tokens": {
+   "get": {
+    "tags": [
+     "analytics"
+    ],
+    "summary": "Token usage over time, by model and by application",
+    "operationId": "tokens_api_v1_analytics_tokens_get",
+    "parameters": [
+     {
+      "name": "start",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 start (inclusive). Defaults to end - days.",
+       "title": "Start"
+      },
+      "description": "ISO-8601 start (inclusive). Defaults to end - days."
+     },
+     {
+      "name": "end",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 end (exclusive). Defaults to now.",
+       "title": "End"
+      },
+      "description": "ISO-8601 end (exclusive). Defaults to now."
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 365,
+       "minimum": 1,
+       "default": 7,
+       "title": "Days"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated project UUIDs",
+       "title": "Project Id"
+      },
+      "description": "Comma-separated project UUIDs"
+     },
+     {
+      "name": "provider",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated provider slugs",
+       "title": "Provider"
+      },
+      "description": "Comma-separated provider slugs"
+     },
+     {
+      "name": "model",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated model names",
+       "title": "Model"
+      },
+      "description": "Comma-separated model names"
+     },
+     {
+      "name": "application",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated application names",
+       "title": "Application"
+      },
+      "description": "Comma-separated application names"
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(success|error)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/models": {
+   "get": {
+    "tags": [
+     "analytics"
+    ],
+    "summary": "Model comparison with Pareto frontier (cost vs P95 latency)",
+    "operationId": "models_api_v1_analytics_models_get",
+    "parameters": [
+     {
+      "name": "start",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 start (inclusive). Defaults to end - days.",
+       "title": "Start"
+      },
+      "description": "ISO-8601 start (inclusive). Defaults to end - days."
+     },
+     {
+      "name": "end",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 end (exclusive). Defaults to now.",
+       "title": "End"
+      },
+      "description": "ISO-8601 end (exclusive). Defaults to now."
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 365,
+       "minimum": 1,
+       "default": 7,
+       "title": "Days"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated project UUIDs",
+       "title": "Project Id"
+      },
+      "description": "Comma-separated project UUIDs"
+     },
+     {
+      "name": "provider",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated provider slugs",
+       "title": "Provider"
+      },
+      "description": "Comma-separated provider slugs"
+     },
+     {
+      "name": "model",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated model names",
+       "title": "Model"
+      },
+      "description": "Comma-separated model names"
+     },
+     {
+      "name": "application",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated application names",
+       "title": "Application"
+      },
+      "description": "Comma-separated application names"
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(success|error)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/requests": {
+   "get": {
+    "tags": [
+     "requests"
+    ],
+    "summary": "Search, filter, sort and paginate request history",
+    "operationId": "list_requests_api_v1_requests_get",
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "default": 1,
+       "title": "Page"
+      }
+     },
+     {
+      "name": "page_size",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Page Size"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "timestamp",
+       "title": "Sort"
+      }
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Order"
+      }
+     },
+     {
+      "name": "search",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Search"
+      }
+     },
+     {
+      "name": "min_latency_ms",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Min Latency Ms"
+      }
+     },
+     {
+      "name": "error_type",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 100
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Error Type"
+      }
+     },
+     {
+      "name": "start",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 start (inclusive). Defaults to end - days.",
+       "title": "Start"
+      },
+      "description": "ISO-8601 start (inclusive). Defaults to end - days."
+     },
+     {
+      "name": "end",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 end (exclusive). Defaults to now.",
+       "title": "End"
+      },
+      "description": "ISO-8601 end (exclusive). Defaults to now."
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 365,
+       "minimum": 1,
+       "default": 7,
+       "title": "Days"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated project UUIDs",
+       "title": "Project Id"
+      },
+      "description": "Comma-separated project UUIDs"
+     },
+     {
+      "name": "provider",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated provider slugs",
+       "title": "Provider"
+      },
+      "description": "Comma-separated provider slugs"
+     },
+     {
+      "name": "model",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated model names",
+       "title": "Model"
+      },
+      "description": "Comma-separated model names"
+     },
+     {
+      "name": "application",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated application names",
+       "title": "Application"
+      },
+      "description": "Comma-separated application names"
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(success|error)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/requests/export.csv": {
+   "get": {
+    "tags": [
+     "requests"
+    ],
+    "summary": "Export filtered requests as CSV (max 50,000 rows)",
+    "operationId": "export_csv_api_v1_requests_export_csv_get",
+    "parameters": [
+     {
+      "name": "search",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Search"
+      }
+     },
+     {
+      "name": "min_latency_ms",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Min Latency Ms"
+      }
+     },
+     {
+      "name": "error_type",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Error Type"
+      }
+     },
+     {
+      "name": "start",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 start (inclusive). Defaults to end - days.",
+       "title": "Start"
+      },
+      "description": "ISO-8601 start (inclusive). Defaults to end - days."
+     },
+     {
+      "name": "end",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO-8601 end (exclusive). Defaults to now.",
+       "title": "End"
+      },
+      "description": "ISO-8601 end (exclusive). Defaults to now."
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 365,
+       "minimum": 1,
+       "default": 7,
+       "title": "Days"
+      }
+     },
+     {
+      "name": "project_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated project UUIDs",
+       "title": "Project Id"
+      },
+      "description": "Comma-separated project UUIDs"
+     },
+     {
+      "name": "provider",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated provider slugs",
+       "title": "Provider"
+      },
+      "description": "Comma-separated provider slugs"
+     },
+     {
+      "name": "model",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated model names",
+       "title": "Model"
+      },
+      "description": "Comma-separated model names"
+     },
+     {
+      "name": "application",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Comma-separated application names",
+       "title": "Application"
+      },
+      "description": "Comma-separated application names"
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(success|error)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/requests/{request_id}": {
+   "get": {
+    "tags": [
+     "requests"
+    ],
+    "summary": "Request detail (metadata only; prompts are not stored by default)",
+    "operationId": "get_request_api_v1_requests__request_id__get",
+    "parameters": [
+     {
+      "name": "request_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Request Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/anomalies": {
+   "get": {
+    "tags": [
+     "anomalies"
+    ],
+    "summary": "Anomaly timeline",
+    "operationId": "list_anomalies_api_v1_anomalies_get",
+    "parameters": [
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 365,
+       "minimum": 1,
+       "default": 30,
+       "title": "Days"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(open|resolved|ignored)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "metric",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Metric"
+      }
+     },
+     {
+      "name": "severity",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Severity"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/anomalies/detect": {
+   "post": {
+    "tags": [
+     "anomalies"
+    ],
+    "summary": "Run anomaly detection now",
+    "operationId": "run_detection_api_v1_anomalies_detect_post",
+    "parameters": [
+     {
+      "name": "eval_days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 60,
+       "minimum": 1,
+       "default": 7,
+       "title": "Eval Days"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/anomalies/{anomaly_id}": {
+   "patch": {
+    "tags": [
+     "anomalies"
+    ],
+    "summary": "Resolve or ignore an anomaly",
+    "operationId": "update_anomaly_api_v1_anomalies__anomaly_id__patch",
+    "parameters": [
+     {
+      "name": "anomaly_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Anomaly Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnomalyUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/budgets": {
+   "post": {
+    "tags": [
+     "budgets"
+    ],
+    "summary": "Create a daily or monthly budget",
+    "operationId": "create_budget_api_v1_budgets_post",
+    "parameters": [
+     {
+      "name": "create_alert",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "Also create a budget alert rule",
+       "default": true,
+       "title": "Create Alert"
+      },
+      "description": "Also create a budget alert rule"
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BudgetCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BudgetOut"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "budgets"
+    ],
+    "summary": "Budgets with current utilization",
+    "operationId": "list_budgets_api_v1_budgets_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/budgets/{budget_id}": {
+   "delete": {
+    "tags": [
+     "budgets"
+    ],
+    "summary": "Delete Budget",
+    "operationId": "delete_budget_api_v1_budgets__budget_id__delete",
+    "parameters": [
+     {
+      "name": "budget_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Budget Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/alerts": {
+   "post": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "Create an alert rule",
+    "operationId": "create_alert_api_v1_alerts_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AlertRuleCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AlertRuleOut"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "Alert rules and recent alert events",
+    "operationId": "list_alerts_api_v1_alerts_get",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(open|acknowledged)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/alerts/{rule_id}": {
+   "patch": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "Enable or disable a rule",
+    "operationId": "toggle_rule_api_v1_alerts__rule_id__patch",
+    "parameters": [
+     {
+      "name": "rule_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rule Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RuleToggle"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "Delete Rule",
+    "operationId": "delete_rule_api_v1_alerts__rule_id__delete",
+    "parameters": [
+     {
+      "name": "rule_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rule Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/alerts/evaluate": {
+   "post": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "Evaluate all alert rules now",
+    "operationId": "evaluate_now_api_v1_alerts_evaluate_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/alerts/events/{event_id}/ack": {
+   "post": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "Acknowledge a notification",
+    "operationId": "ack_event_api_v1_alerts_events__event_id__ack_post",
+    "parameters": [
+     {
+      "name": "event_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Event Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/config": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Public auth configuration for the frontend",
+    "operationId": "auth_config_api_v1_auth_config_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/demo-login": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Passwordless login to the demo workspace (DEMO_MODE only)",
+    "operationId": "demo_login_api_v1_auth_demo_login_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Current user, role and workspaces",
+    "operationId": "me_api_v1_me_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/projects": {
+   "post": {
+    "tags": [
+     "projects"
+    ],
+    "summary": "Create a project",
+    "operationId": "create_project_api_v1_projects_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProjectCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProjectOut"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "projects"
+    ],
+    "summary": "List projects",
+    "operationId": "list_projects_api_v1_projects_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ProjectOut"
+         },
+         "title": "Response List Projects Api V1 Projects Get"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/projects/{project_id}/keys": {
+   "get": {
+    "tags": [
+     "projects"
+    ],
+    "summary": "List Keys",
+    "operationId": "list_keys_api_v1_projects__project_id__keys_get",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Project Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ApiKeyOut"
+         },
+         "title": "Response List Keys Api V1 Projects  Project Id  Keys Get"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "projects"
+    ],
+    "summary": "Create an ingestion API key (returned once)",
+    "operationId": "create_key_api_v1_projects__project_id__keys_post",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Project Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApiKeyCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiKeyCreated"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/projects/{project_id}/keys/{key_id}": {
+   "delete": {
+    "tags": [
+     "projects"
+    ],
+    "summary": "Revoke an API key",
+    "operationId": "revoke_key_api_v1_projects__project_id__keys__key_id__delete",
+    "parameters": [
+     {
+      "name": "project_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Project Id"
+      }
+     },
+     {
+      "name": "key_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Key Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspace": {
+   "patch": {
+    "tags": [
+     "workspace"
+    ],
+    "summary": "Update workspace settings (retention, prompt storage)",
+    "operationId": "update_workspace_api_v1_workspace_patch",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WorkspaceSettingsUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspace/retention/run": {
+   "post": {
+    "tags": [
+     "workspace"
+    ],
+    "summary": "Delete telemetry older than the retention window",
+    "operationId": "run_retention_api_v1_workspace_retention_run_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workspace/members": {
+   "get": {
+    "tags": [
+     "workspace"
+    ],
+    "summary": "Members",
+    "operationId": "members_api_v1_workspace_members_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/audit-logs": {
+   "get": {
+    "tags": [
+     "workspace"
+    ],
+    "summary": "Audit log (admin)",
+    "operationId": "audit_logs_api_v1_audit_logs_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/pricing": {
+   "get": {
+    "tags": [
+     "pricing"
+    ],
+    "summary": "Pricing registry (all versions)",
+    "operationId": "list_pricing_api_v1_pricing_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PricingOut"
+         },
+         "title": "Response List Pricing Api V1 Pricing Get"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "pricing"
+    ],
+    "summary": "Add a price version",
+    "operationId": "create_pricing_api_v1_pricing_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PricingCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PricingOut"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/pricing/{pricing_id}": {
+   "patch": {
+    "tags": [
+     "pricing"
+    ],
+    "summary": "Close or annotate a price version",
+    "operationId": "update_pricing_api_v1_pricing__pricing_id__patch",
+    "parameters": [
+     {
+      "name": "pricing_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Pricing Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PricingUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PricingOut"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/insights/chat": {
+   "post": {
+    "tags": [
+     "insights"
+    ],
+    "summary": "Ask the optimization assistant",
+    "operationId": "chat_api_v1_insights_chat_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChatRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ChatResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/recommendations": {
+   "get": {
+    "tags": [
+     "insights"
+    ],
+    "summary": "Evidence-based optimization recommendations",
+    "operationId": "get_recommendations_api_v1_recommendations_get",
+    "parameters": [
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 90,
+       "minimum": 1,
+       "default": 14,
+       "title": "Days"
+      }
+     },
+     {
+      "name": "refresh",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": true,
+       "title": "Refresh"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": "open",
+       "title": "Status"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/recommendations/{rec_id}": {
+   "patch": {
+    "tags": [
+     "insights"
+    ],
+    "summary": "Dismiss or mark a recommendation as applied",
+    "operationId": "update_rec_api_v1_recommendations__rec_id__patch",
+    "parameters": [
+     {
+      "name": "rec_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Rec Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "X-Workspace-Id",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Workspace-Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RecUpdate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "example": {
+         "error": {
+          "code": "not_found",
+          "message": "Resource not found",
+          "request_id": "..."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/healthz": {
+   "get": {
+    "tags": [
+     "workspace"
+    ],
+    "summary": "Liveness / readiness",
+    "operationId": "health_healthz_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AlertRuleCreate": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "rule_type": {
+      "type": "string",
+      "enum": [
+       "budget",
+       "latency_p95",
+       "error_rate",
+       "spend_anomaly",
+       "token_anomaly"
+      ],
+      "title": "Rule Type"
+     },
+     "threshold": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Threshold"
+     },
+     "budget_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Budget Id"
+     },
+     "project_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Id"
+     },
+     "window_minutes": {
+      "type": "integer",
+      "maximum": 10080.0,
+      "minimum": 5.0,
+      "title": "Window Minutes",
+      "default": 60
+     },
+     "min_requests": {
+      "type": "integer",
+      "maximum": 1000000.0,
+      "minimum": 1.0,
+      "title": "Min Requests",
+      "default": 20
+     },
+     "cooldown_minutes": {
+      "type": "integer",
+      "maximum": 10080.0,
+      "minimum": 1.0,
+      "title": "Cooldown Minutes",
+      "default": 60
+     },
+     "filters": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Filters"
+     },
+     "channels": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "in_app",
+        "email",
+        "webhook"
+       ]
+      },
+      "type": "array",
+      "title": "Channels"
+     },
+     "webhook_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2083,
+        "minLength": 1,
+        "format": "uri"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Webhook Url"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 320,
+        "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "rule_type"
+    ],
+    "title": "AlertRuleCreate"
+   },
+   "AlertRuleOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "rule_type": {
+      "type": "string",
+      "title": "Rule Type"
+     },
+     "threshold": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Threshold"
+     },
+     "budget_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Budget Id"
+     },
+     "project_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Id"
+     },
+     "window_minutes": {
+      "type": "integer",
+      "title": "Window Minutes"
+     },
+     "min_requests": {
+      "type": "integer",
+      "title": "Min Requests"
+     },
+     "cooldown_minutes": {
+      "type": "integer",
+      "title": "Cooldown Minutes"
+     },
+     "filters": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Filters"
+     },
+     "channels": {
+      "items": {},
+      "type": "array",
+      "title": "Channels"
+     },
+     "webhook_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Webhook Url"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     },
+     "last_evaluated_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Evaluated At"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "rule_type",
+     "threshold",
+     "budget_id",
+     "project_id",
+     "window_minutes",
+     "min_requests",
+     "cooldown_minutes",
+     "filters",
+     "channels",
+     "webhook_url",
+     "email",
+     "enabled",
+     "last_evaluated_at",
+     "created_at"
+    ],
+    "title": "AlertRuleOut"
+   },
+   "AnomalyUpdate": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "AnomalyUpdate"
+   },
+   "ApiKeyCreate": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "ApiKeyCreate"
+   },
+   "ApiKeyCreated": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "project_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Project Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "key_prefix": {
+      "type": "string",
+      "title": "Key Prefix"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "last_used_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Used At"
+     },
+     "revoked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revoked At"
+     },
+     "key": {
+      "type": "string",
+      "title": "Key",
+      "description": "Shown once. Store it securely; only a hash is kept server-side."
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "project_id",
+     "name",
+     "key_prefix",
+     "created_at",
+     "last_used_at",
+     "revoked_at",
+     "key"
+    ],
+    "title": "ApiKeyCreated"
+   },
+   "ApiKeyOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "project_id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Project Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "key_prefix": {
+      "type": "string",
+      "title": "Key Prefix"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "last_used_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Used At"
+     },
+     "revoked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revoked At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "project_id",
+     "name",
+     "key_prefix",
+     "created_at",
+     "last_used_at",
+     "revoked_at"
+    ],
+    "title": "ApiKeyOut"
+   },
+   "BudgetCreate": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "period": {
+      "type": "string",
+      "enum": [
+       "daily",
+       "monthly"
+      ],
+      "title": "Period"
+     },
+     "amount": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,14}|(?=[\\d.]{1,19}0*$)\\d{0,14}\\.\\d{0,4}0*$)"
+       }
+      ],
+      "title": "Amount"
+     },
+     "project_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Id"
+     },
+     "warn_thresholds": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Warn Thresholds"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "period",
+     "amount"
+    ],
+    "title": "BudgetCreate"
+   },
+   "BudgetOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "period": {
+      "type": "string",
+      "title": "Period"
+     },
+     "amount": {
+      "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+      "title": "Amount"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "project_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Id"
+     },
+     "warn_thresholds": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "title": "Warn Thresholds"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "period",
+     "amount",
+     "currency",
+     "project_id",
+     "warn_thresholds",
+     "active",
+     "created_at"
+    ],
+    "title": "BudgetOut"
+   },
+   "ChatMessage": {
+    "properties": {
+     "role": {
+      "type": "string",
+      "enum": [
+       "user",
+       "assistant"
+      ],
+      "title": "Role"
+     },
+     "content": {
+      "type": "string",
+      "maxLength": 8000,
+      "title": "Content"
+     }
+    },
+    "type": "object",
+    "required": [
+     "role",
+     "content"
+    ],
+    "title": "ChatMessage"
+   },
+   "ChatRequest": {
+    "properties": {
+     "message": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Message"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/ChatMessage"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "History"
+     },
+     "days": {
+      "type": "integer",
+      "maximum": 365.0,
+      "minimum": 1.0,
+      "title": "Days",
+      "default": 30
+     },
+     "project_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Project Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "message"
+    ],
+    "title": "ChatRequest"
+   },
+   "ChatResponse": {
+    "properties": {
+     "answer": {
+      "type": "string",
+      "title": "Answer"
+     },
+     "engine": {
+      "type": "string",
+      "title": "Engine"
+     },
+     "tool_calls": {
+      "items": {
+       "$ref": "#/components/schemas/ToolCallTrace"
+      },
+      "type": "array",
+      "title": "Tool Calls"
+     },
+     "date_range": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Date Range"
+     }
+    },
+    "type": "object",
+    "required": [
+     "answer",
+     "engine",
+     "tool_calls",
+     "date_range"
+    ],
+    "title": "ChatResponse"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "IngestResult": {
+    "properties": {
+     "accepted": {
+      "type": "integer",
+      "title": "Accepted"
+     },
+     "duplicates": {
+      "type": "integer",
+      "title": "Duplicates"
+     },
+     "rejected": {
+      "type": "integer",
+      "title": "Rejected",
+      "default": 0
+     },
+     "errors": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Errors"
+     }
+    },
+    "type": "object",
+    "required": [
+     "accepted",
+     "duplicates"
+    ],
+    "title": "IngestResult"
+   },
+   "PricingCreate": {
+    "properties": {
+     "provider": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._:/\\-]{0,149}$",
+      "title": "Provider"
+     },
+     "model": {
+      "type": "string",
+      "maxLength": 150,
+      "minLength": 1,
+      "title": "Model"
+     },
+     "version": {
+      "type": "string",
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Version"
+     },
+     "input_per_mtok": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+       }
+      ],
+      "title": "Input Per Mtok"
+     },
+     "output_per_mtok": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+       }
+      ],
+      "title": "Output Per Mtok"
+     },
+     "cached_input_per_mtok": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,19}0*$)\\d{0,12}\\.\\d{0,6}0*$)"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cached Input Per Mtok"
+     },
+     "effective_from": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Effective From"
+     },
+     "effective_to": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective To"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2083,
+        "minLength": 1,
+        "format": "uri"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "is_example": {
+      "type": "boolean",
+      "title": "Is Example",
+      "default": false
+     },
+     "rules": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Rules"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "provider",
+     "model",
+     "version",
+     "input_per_mtok",
+     "output_per_mtok",
+     "effective_from"
+    ],
+    "title": "PricingCreate"
+   },
+   "PricingOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "provider": {
+      "type": "string",
+      "title": "Provider"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "currency": {
+      "type": "string",
+      "title": "Currency"
+     },
+     "input_per_mtok": {
+      "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+      "title": "Input Per Mtok"
+     },
+     "output_per_mtok": {
+      "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+      "title": "Output Per Mtok"
+     },
+     "cached_input_per_mtok": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cached Input Per Mtok"
+     },
+     "effective_from": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Effective From"
+     },
+     "effective_to": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective To"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "is_example": {
+      "type": "boolean",
+      "title": "Is Example"
+     },
+     "rules": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Rules"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "provider",
+     "model",
+     "version",
+     "currency",
+     "input_per_mtok",
+     "output_per_mtok",
+     "cached_input_per_mtok",
+     "effective_from",
+     "effective_to",
+     "source_url",
+     "is_example",
+     "rules",
+     "notes"
+    ],
+    "title": "PricingOut"
+   },
+   "PricingUpdate": {
+    "properties": {
+     "effective_to": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Effective To"
+     },
+     "source_url": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2083,
+        "minLength": 1,
+        "format": "uri"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Url"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     }
+    },
+    "type": "object",
+    "title": "PricingUpdate"
+   },
+   "ProjectCreate": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "slug": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9\\-]{0,99}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Slug"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "environment": {
+      "type": "string",
+      "enum": [
+       "production",
+       "staging",
+       "development"
+      ],
+      "title": "Environment",
+      "default": "production"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "ProjectCreate"
+   },
+   "ProjectOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "slug": {
+      "type": "string",
+      "title": "Slug"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "environment": {
+      "type": "string",
+      "title": "Environment"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "slug",
+     "description",
+     "environment",
+     "created_at"
+    ],
+    "title": "ProjectOut"
+   },
+   "RecUpdate": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "RecUpdate"
+   },
+   "RuleToggle": {
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     }
+    },
+    "type": "object",
+    "required": [
+     "enabled"
+    ],
+    "title": "RuleToggle"
+   },
+   "TelemetryBatch": {
+    "properties": {
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/TelemetryEvent"
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Events"
+     }
+    },
+    "type": "object",
+    "required": [
+     "events"
+    ],
+    "title": "TelemetryBatch"
+   },
+   "TelemetryEvent": {
+    "properties": {
+     "event_id": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 8,
+      "pattern": "^[A-Za-z0-9_\\-:.]+$",
+      "title": "Event Id",
+      "description": "Client-generated idempotency key; retries must reuse it."
+     },
+     "request_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Request Id"
+     },
+     "trace_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trace Id"
+     },
+     "provider": {
+      "type": "string",
+      "maxLength": 50,
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._:/\\-]{0,149}$",
+      "title": "Provider"
+     },
+     "model": {
+      "type": "string",
+      "maxLength": 150,
+      "minLength": 1,
+      "title": "Model"
+     },
+     "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Timestamp"
+     },
+     "input_tokens": {
+      "type": "integer",
+      "maximum": 50000000.0,
+      "minimum": 0.0,
+      "title": "Input Tokens",
+      "default": 0
+     },
+     "output_tokens": {
+      "type": "integer",
+      "maximum": 50000000.0,
+      "minimum": 0.0,
+      "title": "Output Tokens",
+      "default": 0
+     },
+     "cached_tokens": {
+      "type": "integer",
+      "maximum": 50000000.0,
+      "minimum": 0.0,
+      "title": "Cached Tokens",
+      "default": 0
+     },
+     "latency_ms": {
+      "type": "number",
+      "maximum": 3600000.0,
+      "minimum": 0.0,
+      "title": "Latency Ms"
+     },
+     "time_to_first_token_ms": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 3600000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Time To First Token Ms"
+     },
+     "is_streaming": {
+      "type": "boolean",
+      "title": "Is Streaming",
+      "default": false
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "success",
+       "error"
+      ],
+      "title": "Status",
+      "default": "success"
+     },
+     "http_status": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 599.0,
+        "minimum": 100.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Http Status"
+     },
+     "error_type": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 100
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error Type"
+     },
+     "application": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 150
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Application"
+     },
+     "endpoint": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Endpoint"
+     },
+     "confirmed_cost": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,8}|(?=[\\d.]{1,19}0*$)\\d{0,8}\\.\\d{0,10}0*$)"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmed Cost"
+     },
+     "metadata": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Metadata"
+     },
+     "prompt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prompt"
+     },
+     "response": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Response"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "event_id",
+     "provider",
+     "model",
+     "timestamp",
+     "latency_ms"
+    ],
+    "title": "TelemetryEvent",
+    "description": "One LLM call. Token semantics: input_tokens includes cached_tokens (see services/pricing.py)."
+   },
+   "ToolCallTrace": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "arguments": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Arguments"
+     },
+     "result": {
+      "title": "Result"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "arguments",
+     "result"
+    ],
+    "title": "ToolCallTrace"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "WorkspaceSettingsUpdate": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "retention_days": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 3650.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Retention Days"
+     },
+     "store_prompts": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Store Prompts"
+     }
+    },
+    "type": "object",
+    "title": "WorkspaceSettingsUpdate"
+   }
+  }
+ },
+ "tags": [
+  {
+   "name": "telemetry"
+  },
+  {
+   "name": "analytics"
+  },
+  {
+   "name": "requests"
+  },
+  {
+   "name": "anomalies"
+  },
+  {
+   "name": "alerts"
+  },
+  {
+   "name": "budgets"
+  },
+  {
+   "name": "insights"
+  },
+  {
+   "name": "projects"
+  },
+  {
+   "name": "pricing"
+  },
+  {
+   "name": "workspace"
+  },
+  {
+   "name": "auth"
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Light theme */
+:root {
+  --background: 220 20% 97%;
+  --foreground: 222 22% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 22% 11%;
+  --muted: 220 16% 93%;
+  --muted-foreground: 220 9% 40%;
+  --border: 220 14% 88%;
+  --input: 220 14% 85%;
+  --ring: 217 91% 55%;
+  --primary: 217 85% 52%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 258 70% 58%;
+  --accent-foreground: 0 0% 100%;
+  --success: 129 89% 27%;
+  --warning: 38 92% 40%;
+  --danger: 0 70% 50%;
+  /* chart tokens (validated reference palette, light steps) */
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+  --chart-ink: #666666;
+  --chart-surface: #ffffff;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+  --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+}
+
+/* Dark theme: charcoal surfaces, blue/purple accents */
+.dark {
+  --background: 225 13% 6%;
+  --foreground: 220 14% 93%;
+  --card: 224 13% 9.5%;
+  --card-foreground: 220 14% 93%;
+  --muted: 224 11% 14%;
+  --muted-foreground: 220 8% 62%;
+  --border: 224 10% 18%;
+  --input: 224 10% 22%;
+  --ring: 217 91% 60%;
+  --primary: 214 84% 56%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 252 75% 72%;
+  --accent-foreground: 240 20% 8%;
+  --success: 121 48% 55%;
+  --warning: 41 96% 54%;
+  --danger: 0 72% 62%;
+  --chart-grid: #262a31;
+  --chart-axis: #3d424b;
+  --chart-ink: #9c9c9c;
+  --chart-surface: #15171c;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+  --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+}
+
+* { @apply border-border; }
+html { color-scheme: light; }
+html.dark { color-scheme: dark; }
+body { @apply bg-background text-foreground antialiased; font-feature-settings: "tnum" 1, "cv11" 1; }
+.num { font-variant-numeric: tabular-nums; }
+.skeleton { @apply relative overflow-hidden rounded-md bg-muted; }
+.skeleton::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.06), transparent);
+  animation: shimmer 1.4s infinite;
+}
+@media (prefers-reduced-motion: reduce) { .skeleton::after { animation: none; } * { transition: none !important; animation: none !important; } }
+:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.recharts-cartesian-axis-tick-value { fill: var(--chart-ink); font-size: 11px; }
+.recharts-tooltip-cursor { fill: hsl(var(--foreground) / 0.05); }

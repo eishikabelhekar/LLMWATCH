@@ -1,0 +1,55 @@
+# Local stack: Postgres + API (demo mode) + worker + dashboard (+ optional Redis).
+#   docker compose up --build
+#   (the API applies migrations and, with SEED_DEMO=true and DEMO_MODE=true, seeds demo data on first start)
+# Dashboard: http://localhost:3000   API docs: http://localhost:8000/docs
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: llmwatch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-llmwatch-local-only}
+      POSTGRES_DB: llmwatch
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U llmwatch"]
+      interval: 5s
+      retries: 10
+    ports: ["5432:5432"]
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["redis"]
+
+  api:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: .env
+    environment:
+      DB_BOOTSTRAP: "true"            # applies supabase/migrations (+ local auth stand-ins) on start
+      SEED_DEMO: ${SEED_DEMO:-true}
+      DATABASE_URL: postgresql+psycopg2://llmwatch:${POSTGRES_PASSWORD:-llmwatch-local-only}@db:5432/llmwatch
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+
+  worker:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    command: ["python", "-m", "app.worker"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://llmwatch:${POSTGRES_PASSWORD:-llmwatch-local-only}@db:5432/llmwatch
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+    depends_on: [api]
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:
